@@ -1,3 +1,14 @@
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: 59d05ee4f48f06683c4e105b14d4c4f9_ea360728fe9c11f1a246525400de85a5
+    ReservedCode1: CZeaHPOk0wkdSABj3Kj9g6aIjY9x9GHdGj+hKGsew+9HdJiDD7lHmRgkgjidzlEUT+wVTYv+0YZT9HKYCeFZ7dl8hxgpdznQ55GaY+uDdQXHP8LM8wmtFbbZEjgHAkH6qufdZm82rviTeBdud5prDtA5tO2ouWD0hQguhbQKBrgg5K7EXMbi1J60qT4=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: 59d05ee4f48f06683c4e105b14d4c4f9_ea360728fe9c11f1a246525400de85a5
+    ReservedCode2: CZeaHPOk0wkdSABj3Kj9g6aIjY9x9GHdGj+hKGsew+9HdJiDD7lHmRgkgjidzlEUT+wVTYv+0YZT9HKYCeFZ7dl8hxgpdznQ55GaY+uDdQXHP8LM8wmtFbbZEjgHAkH6qufdZm82rviTeBdud5prDtA5tO2ouWD0hQguhbQKBrgg5K7EXMbi1J60qT4=
+---
+
 # Gitflow 分支管理规范
 
 本规范适用于 DeepSeek 聊天应用（React + FastAPI + MySQL）的全部代码与配置变更，包含分支模型、命名约定、合并规则、发布流程与保护策略。
@@ -169,3 +180,4 @@ git branch -d feature/backend-stream-fix
 `main` 分支对应生产镜像构建源，容器部署只允许基于 `main` 的提交构建。`docker-compose.yml`、两个 `Dockerfile`、部署用 `.env.example` 的变更同样遵循本规范：从 `dev` 拉功能分支，验证 `docker compose config` 通过后合并 `dev`，再随发布 PR 进入 `main`。
 
 真实凭据（`.env`、数据库密码、API Key、JWT 密钥）永不入库，仅通过部署环境注入，详见 `docs/deploy.md`。
+*（内容由AI生成，仅供参考）*

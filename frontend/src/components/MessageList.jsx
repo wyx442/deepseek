@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 function formatTime(value) {
   if (!value) return "";
@@ -6,6 +8,68 @@ function formatTime(value) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (num) => String(num).padStart(2, "0");
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function extractText(node) {
+  if (node === null || node === undefined || node === false) return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join("");
+  if (node.props) return extractText(node.props.children);
+  return "";
+}
+
+function CodeBlock({ children }) {
+  const child = Array.isArray(children) ? children[0] : children;
+  const className = (child && child.props && child.props.className) || "";
+  const matched = /language-([\w+#-]+)/.exec(className);
+  const language = matched ? matched[1] : "text";
+  const code = extractText(child).replace(/\n$/, "");
+  return (
+    <div className="code-block">
+      <div className="code-head">
+        <span className="code-lang">{language}</span>
+      </div>
+      <pre className="code-pre">
+        <code className={className}>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+const markdownComponents = {
+  pre: CodeBlock,
+  code({ node, className, children, ...props }) {
+    const isBlock = typeof className === "string" && className.indexOf("language-") === 0;
+    return (
+      <code className={isBlock ? className : "md-inline-code"} {...props}>
+        {children}
+      </code>
+    );
+  },
+  a({ node, children, ...props }) {
+    return (
+      <a {...props} target="_blank" rel="noreferrer noopener">
+        {children}
+      </a>
+    );
+  },
+  table({ node, children, ...props }) {
+    return (
+      <div className="md-table-wrap">
+        <table {...props}>{children}</table>
+      </div>
+    );
+  },
+};
+
+function MarkdownBody({ text, streaming }) {
+  return (
+    <div className={streaming ? "msg-content msg-markdown streaming" : "msg-content msg-markdown"}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+        {text || ""}
+      </ReactMarkdown>
+    </div>
+  );
 }
 
 function ReasoningBlock({ text, active }) {
@@ -40,7 +104,7 @@ function MessageBubble({ message }) {
           <span className="msg-time">{formatTime(message.created_at)}</span>
         </div>
         {isUser ? null : <ReasoningBlock text={message.reasoning} active={false} />}
-        <div className="msg-content">{message.content}</div>
+        {isUser ? <div className="msg-content">{message.content}</div> : <MarkdownBody text={message.content} />}
       </div>
     </div>
   );
@@ -65,10 +129,7 @@ function StreamingBubble({ stream }) {
             <span></span>
           </div>
         ) : (
-          <div className="msg-content">
-            {stream.content}
-            <span className="stream-cursor" />
-          </div>
+          <MarkdownBody text={stream.content} streaming />
         )}
       </div>
     </div>
