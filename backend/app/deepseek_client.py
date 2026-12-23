@@ -1,9 +1,26 @@
 import json
 from collections.abc import AsyncGenerator
+from datetime import datetime
 
 import httpx
 
 from .config import settings
+
+try:
+    from zoneinfo import ZoneInfo
+
+    _TZ = ZoneInfo("Asia/Shanghai")
+except Exception:
+    _TZ = None
+
+
+def current_time_text() -> str:
+    now = datetime.now(_TZ) if _TZ else datetime.now()
+    weekday = "一二三四五六日"[now.weekday()]
+    return (
+        f"当前时间：{now.strftime('%Y-%m-%d %H:%M')}（星期{weekday}，时区 Asia/Shanghai）。"
+        "回答涉及今天日期、星期、具体时间的问题时，以此为准，不要回答无法获取当前时间。"
+    )
 
 
 class UpstreamError(RuntimeError):
@@ -14,7 +31,7 @@ class UpstreamError(RuntimeError):
 
 
 def build_system_prompt(search_context: str, extra_system: str = "") -> str:
-    parts = [settings.deepseek_system_prompt.strip()]
+    parts = [settings.deepseek_system_prompt.strip(), current_time_text()]
     if search_context.strip():
         parts.append(search_context.strip())
     if extra_system.strip():
