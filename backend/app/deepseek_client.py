@@ -1,0 +1,130 @@
+import json
+from collections.abc import AsyncGenerator
+
+import httpx
+
+from .config import settings
+
+
+class UpstreamError(RuntimeError):
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+def build_system_prompt(search_context: str, extra_system: str = "") -> str:
+    parts = [settings.deepseek_system_prompt.strip()]
+    if search_context.strip():
+        parts.append(search_context.strip())
+    if extra_system.strip():
+        parts.append(extra_system.strip())
+    return "\n\n".join(part for part in parts if part)
+
+
+def build_messages(history: list[dict], search_context: str = "", extra_system: str = "") -> list[dict]:
+    messages = [{"role": "system", "content": build_system_prompt(search_context, extra_system)}]
+    messages.extend(history)
+    return messages
+
+
+def build_payload(messages: list[dict], model: str, thinking: bool, stream: bool) -> dict:
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": stream,
+        "temperature": settings.deepseek_temperature
+    }
+    if thinking and settings.deepseek_thinking_field.strip():
+        payload[settings.deepseek_thinking_field.strip()] = settings.deepseek_thinking_value
+    return payload
+
+
+def _headers() -> dict:
+    return {
+        "Authorization": f"Bearer {settings.deepseek_api_key.strip()}",
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream"
+    }
+
+
+def _extract_delta(chunk: dict) -> tuple[str, str]:
+    choices = chunk.get("choices") or []
+    if not choices:
+        return "", ""
+    delta = choices[0].get("delta") or {}
+    content = delta.get("content") or ""
+    reasoning = delta.get("reasoning_content") or delta.get("reasoning") or ""
+    if not isinstance(content, str):
+        content = ""
+    if not isinstance(reasoning, str):
+        reasoning = ""
+    return reasoning, content
+
+
+async def stream_chat_completion(
+    messages: list[dict],
+    *,
+    model: str,
+    thinking: bool,
+    extra_system: str = ""
+) -> AsyncGenerator[tuple[str, str], None]:
+    if not settings.api_key_configured:
+        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在 backend/.env 中填写", status=401)
+
+    payload = build_payload(messages, model, thinking, True)
+    url = settings.deepseek_base_url.rstrip("/") + "/chat/completions"
+    timeout = httpx.Timeout(settings.deepseek_timeout, connect=10.0)
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        async with client.stream("POST", url, headers=_headers(), json=payload) as response:
+            if response.status_code >= 400:
+                text = (await response.aread()).decode("utf-8", errors="ignore")
+                raise UpstreamError(f"上游返回错误（HTTP {response.status_code}）：{text[:300]}", status=response.status_code)
+            async for raw_line in response.aiter_lines():
+                if not raw_line:
+                    continue
+                line = raw_line.strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    if data == "[DONE]":
+                        break
+                    continue
+                try:
+                    chunk = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                reasoning, content = _extract_delta(chunk)
+                if reasoning:
+                    yield ("reasoning", reasoning)
+                if content:
+                    yield ("delta", content)
+
+
+async def chat_completion(messages: list[dict], *, model: str, thinking: bool) -> tuple[str, str]:
+    if not settings.api_key_configured:
+        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在 backend/.env 中填写", status=401)
+
+    payload = build_payload(messages, model, thinking, False)
+    url = settings.deepseek_base_url.rstrip("/") + "/chat/completions"
+    timeout = httpx.Timeout(settings.deepseek_timeout, connect=10.0)
+    headers = {
+        "Authorization": f"Bearer {settings.deepseek_api_key.strip()}",
+        "Content-Type": "application/json"
+    }
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        response = await client.post(url, headers=headers, json=payload)
+        if response.status_code >= 400:
+            text = response.text
+            raise UpstreamError(f"上游返回错误（HTTP {response.status_code}）：{text[:300]}", status=response.status_code)
+        data = response.json()
+
+    choices = data.get("choices") or []
+    if not choices:
+        return "", ""
+    message = choices[0].get("message") or {}
+    content = message.get("content") or ""
+    reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
+    return (content if isinstance(content, str) else ""), (reasoning if isinstance(reasoning, str) else "")
