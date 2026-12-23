@@ -221,7 +221,7 @@ async def chat(
         if notice == "web_search_unconfigured":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="联网搜索未配置检索凭据，请在 backend/.env 中补充 WEB_SEARCH_ENDPOINT 与 WEB_SEARCH_API_KEY"
+                detail="联网搜索未配置检索凭据，请在项目根目录的 .env 中补充 WEB_SEARCH_ENDPOINT 与 WEB_SEARCH_API_KEY"
             )
         search_context = web_search.format_context(results)
 
@@ -269,7 +269,7 @@ async def chat_stream(
             search_notice = {
                 "type": "notice",
                 "code": "web_search_unconfigured",
-                "message": "联网搜索未配置检索凭据，本次回答不使用联网检索，可在 backend/.env 中补充 WEB_SEARCH_ENDPOINT 与 WEB_SEARCH_API_KEY"
+                "message": "联网搜索未配置检索凭据，本次回答不使用联网检索，可在项目根目录的 .env 中补充 WEB_SEARCH_ENDPOINT 与 WEB_SEARCH_API_KEY"
             }
         elif notice_code == "web_search_failed":
             search_notice = {
@@ -291,7 +291,7 @@ async def chat_stream(
         thinking_notice = {
             "type": "notice",
             "code": "thinking_unconfigured",
-            "message": "当前未配置深度思考参数，本次回答不会返回思考过程，可在 backend/.env 中设置 DEEPSEEK_THINKING_FIELD"
+            "message": "当前未配置深度思考参数，本次回答不会返回思考过程，可在项目根目录的 .env 中设置 DEEPSEEK_THINKING_FIELD"
         }
 
     messages = build_messages(history, search_context)

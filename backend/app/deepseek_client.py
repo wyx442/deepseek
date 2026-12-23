@@ -28,6 +28,18 @@ def build_messages(history: list[dict], search_context: str = "", extra_system: 
     return messages
 
 
+def parse_thinking_value(raw: str):
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if text[0] in "{[":
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return text
+    return text
+
+
 def build_payload(messages: list[dict], model: str, thinking: bool, stream: bool) -> dict:
     payload = {
         "model": model,
@@ -35,8 +47,11 @@ def build_payload(messages: list[dict], model: str, thinking: bool, stream: bool
         "stream": stream,
         "temperature": settings.deepseek_temperature
     }
-    if thinking and settings.deepseek_thinking_field.strip():
-        payload[settings.deepseek_thinking_field.strip()] = settings.deepseek_thinking_value
+    field = settings.deepseek_thinking_field.strip()
+    if thinking and field:
+        value = parse_thinking_value(settings.deepseek_thinking_value)
+        if value is not None:
+            payload[field] = value
     return payload
 
 
@@ -70,7 +85,7 @@ async def stream_chat_completion(
     extra_system: str = ""
 ) -> AsyncGenerator[tuple[str, str], None]:
     if not settings.api_key_configured:
-        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在 backend/.env 中填写", status=401)
+        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在项目根目录的 .env 中填写", status=401)
 
     payload = build_payload(messages, model, thinking, True)
     url = settings.deepseek_base_url.rstrip("/") + "/chat/completions"
@@ -105,7 +120,7 @@ async def stream_chat_completion(
 
 async def chat_completion(messages: list[dict], *, model: str, thinking: bool) -> tuple[str, str]:
     if not settings.api_key_configured:
-        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在 backend/.env 中填写", status=401)
+        raise UpstreamError("未配置 DEEPSEEK_API_KEY，无法调用模型，请在项目根目录的 .env 中填写", status=401)
 
     payload = build_payload(messages, model, thinking, False)
     url = settings.deepseek_base_url.rstrip("/") + "/chat/completions"

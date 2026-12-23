@@ -8,4 +8,3 @@ pydantic-settings==2.7.0
 PyJWT==2.10.1
 httpx==0.28.1
 python-multipart==0.0.20
-（内容由AI生成，仅供参考）

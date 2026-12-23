@@ -12,6 +12,16 @@ MODEL_LABELS = {
     "pro": "v4 pro"
 }
 
+PLACEHOLDER_MARKERS = ("change-me", "change_me", "your-", "your_", "placeholder", "<", "xxx")
+
+
+def is_configured_secret(value: str) -> bool:
+    text = (value or "").strip()
+    if not text:
+        return False
+    lowered = text.lower()
+    return not any(marker in lowered for marker in PLACEHOLDER_MARKERS)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -72,11 +82,13 @@ class Settings(BaseSettings):
 
     @property
     def api_key_configured(self) -> bool:
-        return bool(self.deepseek_api_key.strip())
+        return is_configured_secret(self.deepseek_api_key)
 
     @property
     def web_search_configured(self) -> bool:
-        return bool(self.web_search_endpoint.strip()) and bool(self.web_search_api_key.strip())
+        return is_configured_secret(self.web_search_endpoint) and is_configured_secret(
+            self.web_search_api_key
+        )
 
     @property
     def thinking_enabled(self) -> bool:
