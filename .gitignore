@@ -29,6 +29,10 @@ __pycache__/
 *.log
 logs/
 
+*.bak
+*.bak_*
+*.orig
+
 *.sqlite3
 *.db
 

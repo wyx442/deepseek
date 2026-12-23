@@ -1,3 +1,14 @@
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: 59d05ee4f48f06683c4e105b14d4c4f9_eb473746fe9c11f1912e5254009b0b6d
+    ReservedCode1: SLra6FeHJVuQdyxCEC4l1GFPLihkbuUSp7iUrCKJte5hjX7yYLz1xJPnJfmIbUlE5CzHzb63yXaS30msy0LTVmlvNn5f5ddtzE1EJanNydfMHl0I+mtACeC7dO7IbC4la8lWlG2TnjRah/PY/BFS5wsNyWN7aOYk8zaX0IP3N5V8dtd/rUMz1MsftGQ=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: 59d05ee4f48f06683c4e105b14d4c4f9_eb473746fe9c11f1912e5254009b0b6d
+    ReservedCode2: SLra6FeHJVuQdyxCEC4l1GFPLihkbuUSp7iUrCKJte5hjX7yYLz1xJPnJfmIbUlE5CzHzb63yXaS30msy0LTVmlvNn5f5ddtzE1EJanNydfMHl0I+mtACeC7dO7IbC4la8lWlG2TnjRah/PY/BFS5wsNyWN7aOYk8zaX0IP3N5V8dtd/rUMz1MsftGQ=
+---
+
 # Docker 部署说明
 
 本文档说明如何使用 Docker 与 Docker Compose 在本机或服务器上部署 DeepSeek 聊天应用，包含三容器编排、环境变量、初始化、运维与故障排查。
@@ -203,3 +214,4 @@ docker compose up -d --build backend
 4. 后端对外端口 `8000` 若无需外部直连，可在生产环境移除其端口映射，仅保留前端 `8080` 对外，接口统一走 nginx 反代。
 5. 更换 `JWT_SECRET_KEY` 会使已签发的令牌全部失效，属于强制下线手段，需评估影响后再执行。
 6. 升级基础镜像（Node、nginx、Python、MySQL）应通过 `feature/deploy-*` 分支验证后合并，不在生产机直接改 `docker-compose.yml`。
+*（内容由AI生成，仅供参考）*
