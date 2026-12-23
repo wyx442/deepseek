@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# GitFlow 本地守卫：禁止在 main 上直接提交，禁止在 dev 上直接提交非合并变更，
+# 且任务开发只能发生在 feature/<任务名> 分支。
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+git_dir="$(git rev-parse --git-dir)"
+
+if [ "$branch" = "main" ]; then
+  echo "✖ [gitflow] main 分支禁止任何本地提交或修改。" >&2
+  echo "  请从 dev 新建 feature/<任务名> 分支开发，自测后合并回 dev，再走 PR 合并 main。" >&2
+  exit 1
+fi
+
+if [ "$branch" = "dev" ]; then
+  # 合并冲突解决后的提交会存在 MERGE_HEAD，属于合法的 dev 合并流程。
+  if [ ! -f "$git_dir/MERGE_HEAD" ]; then
+    echo "✖ [gitflow] dev 分支只接收 feature/<任务名> 的合并，禁止直接提交。" >&2
+    echo "  请先执行: git checkout dev && git checkout -b feature/<任务名>" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+case "$branch" in
+  feature/*)
+    task="${branch#feature/}"
+    if ! printf '%s' "$task" | grep -Eq '^[a-z0-9][a-z0-9._-]*$'; then
+      echo "✖ [gitflow] feature 分支命名不规范: $branch" >&2
+      echo "  命名规范: feature/<任务名>，任务名仅使用小写字母、数字、中划线，例如 feature/gitflow-process。" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "✖ [gitflow] 当前分支 '$branch' 不在允许范围（main / dev / feature/<任务名>）。" >&2
+    echo "  所有任务必须从 dev 新建 feature/<任务名> 分支后开发。" >&2
+    exit 1
+    ;;
+esac

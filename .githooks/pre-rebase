@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# GitFlow 本地守卫：禁止改写 main 分支历史。
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+
+if [ "$branch" = "main" ]; then
+  echo "✖ [gitflow] 禁止在 main 分支执行 rebase 或改写历史。" >&2
+  exit 1
+fi

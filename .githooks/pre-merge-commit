@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# GitFlow 本地守卫：main 只能通过远程 PR 更新，禁止在本地对 main 做 merge。
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+
+if [ "$branch" = "main" ]; then
+  echo "✖ [gitflow] 禁止在本地 main 分支执行合并。main 只接受远程 dev -> main 的 PR 合并。" >&2
+  exit 1
+fi
+
+case "$branch" in
+  dev|feature/*) ;;
+  *)
+    echo "✖ [gitflow] 当前分支 '$branch' 不允许合并操作。" >&2
+    exit 1
+    ;;
+esac

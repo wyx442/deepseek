@@ -1,0 +1,30 @@
+name: gitflow-guard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitflow-guard:
+    name: gitflow-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block direct pushes to main
+        if: github.event_name == 'push'
+        run: |
+          echo "::error::main 分支禁止直接推送；只能通过 dev -> main 的 Pull Request 合并。"
+          exit 1
+
+      - name: Only allow PRs from dev to main
+        if: >
+          github.event_name == 'pull_request' &&
+          (github.head_ref != 'dev' ||
+           github.event.pull_request.head.repo.full_name != github.repository)
+        run: |
+          echo "::error::只有本仓库的 dev 分支可以发起合并到 main 的 PR（当前来源：${{ github.head_ref }}）。"
+          exit 1
